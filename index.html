@@ -224,6 +224,27 @@
   }
   .toast.show{opacity:1;transform:translate(-50%,0);}
 
+  /* статистика */
+  .stgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .stcard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 13px;display:flex;flex-direction:column;gap:3px;min-width:0;}
+  .field .stcard{background:var(--sunk);border-color:transparent;}
+  .stcard .stl{font-size:11px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--ink-soft);}
+  .stcard b{font-family:"Comfortaa",ui-rounded,sans-serif;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;}
+  .stcard .sts{font-size:12px;color:var(--ink-soft);}
+  #st-body{display:flex;flex-direction:column;gap:12px;}
+  .bars{display:flex;align-items:flex-end;gap:5px;height:110px;padding-top:6px;}
+  .bar{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%;}
+  .bar i{display:block;width:100%;border-radius:7px 7px 3px 3px;background:var(--lav);min-height:4px;}
+  .bar i.n{background:var(--rose);}
+  .bar span{font-size:9.5px;color:var(--ink-soft);font-variant-numeric:tabular-nums;white-space:nowrap;}
+  .legd{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 4px 0 2px;vertical-align:baseline;}
+  .strow{display:grid;grid-template-columns:1.1fr .9fr 1.3fr .8fr;align-items:center;gap:6px;font-size:14px;padding:9px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap;}
+  .strow.h{border-top:0;padding:0 0 4px;font-size:10.5px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--ink-soft);}
+  .strow span{color:var(--ink-soft);font-size:13px;}
+  .strow em{font-style:normal;font-weight:800;text-align:right;}
+  #night-block .timerow input{padding:11px 4px;font-size:15px;}
+  #night-block .timerow span{font-size:13px;}
+
   /* ---------- масштабирование под разные экраны ---------- */
   @media (max-width:350px){
     .ring-in{padding:0 17%;}
@@ -291,9 +312,14 @@
       </svg>
       <span>Молочко</span>
     </div>
+    <div style="display:flex;gap:8px">
+    <button class="iconbtn" id="statsbtn" aria-label="Статистика" hidden>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>
+    </button>
     <button class="iconbtn" id="gear" aria-label="Настройки" hidden>
       <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" d="M22.11 9.57 L22.11 14.43 L19.72 13.69 L18.65 16.26 L20.87 17.43 L17.43 20.87 L16.26 18.65 L13.69 19.72 L14.43 22.11 L9.57 22.11 L10.31 19.72 L7.74 18.65 L6.57 20.87 L3.13 17.43 L5.35 16.26 L4.28 13.69 L1.89 14.43 L1.89 9.57 L4.28 10.31 L5.35 7.74 L3.13 6.57 L6.57 3.13 L7.74 5.35 L10.31 4.28 L9.57 1.89 L14.43 1.89 L13.69 4.28 L16.26 5.35 L17.43 3.13 L20.87 6.57 L18.65 7.74 L19.72 10.31 Z M15.6 12 A3.6 3.6 0 1 0 8.4 12 A3.6 3.6 0 1 0 15.6 12 Z"/></svg>
     </button>
+    </div>
   </header>
 
   <!-- ЛИСТ 2 — первичные настройки -->
@@ -394,6 +420,47 @@
     </div>
   </section>
 
+  <!-- ЛИСТ 6 — статистика -->
+  <section class="view" id="v-stats" hidden>
+    <div class="stack" style="gap:13px;padding-top:6px">
+      <h2 class="title">Статистика</h2>
+      <div class="seg" id="st-tabs">
+        <button type="button" data-days="7" aria-pressed="true">7 дней</button>
+        <button type="button" data-days="30" aria-pressed="false">30 дней</button>
+        <button type="button" data-days="0" aria-pressed="false">Всё время</button>
+      </div>
+      <p class="empty" id="st-empty" hidden>Пока мало записей: нужно хотя бы два кормления за выбранный период.</p>
+      <div id="st-body">
+        <div class="stgrid">
+          <div class="stcard"><span class="stl">В среднем</span><b id="st-avg">—</b><span class="sts">между кормлениями</span></div>
+          <div class="stcard"><span class="stl">Самый короткий</span><b id="st-min">—</b><span class="sts" id="st-min-s"></span></div>
+          <div class="stcard"><span class="stl">Самый длинный</span><b id="st-max">—</b><span class="sts" id="st-max-s"></span></div>
+          <div class="stcard"><span class="stl">Кормлений</span><b id="st-cnt">—</b><span class="sts" id="st-dur"></span></div>
+        </div>
+        <div class="field">
+          <span class="lab">День и ночь</span>
+          <div class="stgrid">
+            <div class="stcard"><span class="stl">Днём</span><b id="st-day">—</b><span class="sts" id="st-day-s"></span></div>
+            <div class="stcard"><span class="stl">Ночью</span><b id="st-night">—</b><span class="sts" id="st-night-s"></span></div>
+          </div>
+          <span class="help" id="st-night-help"></span>
+        </div>
+        <div class="field">
+          <span class="lab">Последние интервалы</span>
+          <div class="bars" id="st-bars"></div>
+          <span class="help"><span class="legd" style="background:var(--lav)"></span>днём <span class="legd" style="background:var(--rose)"></span>ночью. Интервал считается от начала одного кормления до начала следующего.</span>
+        </div>
+        <div class="field">
+          <span class="lab">По дням</span>
+          <div id="st-days"></div>
+        </div>
+      </div>
+    </div>
+    <div class="stack actions">
+      <button class="btn b-right" id="st-back">Назад</button>
+    </div>
+  </section>
+
   <!-- ЛИСТ 5 — настройки -->
   <section class="view" id="v-settings" hidden>
     <div class="stack" style="gap:13px;padding-top:6px">
@@ -409,7 +476,7 @@
         <span class="lab">Интервал кормления</span>
         <div class="stepper">
           <button type="button" data-step="interval:-15" aria-label="Уменьшить">−</button>
-          <span class="val"><span class="v-interval">180</span><small>МИНУТ</small></span>
+          <span class="val"><span class="v-interval">180</span><small>МИНУТ ДНЁМ</small></span>
           <button type="button" data-step="interval:15" aria-label="Увеличить">+</button>
         </div>
         <span class="help v-interval-help"></span>
@@ -426,12 +493,43 @@
         </div>
       </div>
       <div class="field">
+        <div class="switchrow">
+          <span class="lab">Напоминать, что пора кормить</span>
+          <input type="checkbox" class="switch" id="remindfeed-sw">
+        </div>
+        <span class="help">Звонок и окошко, когда подошло время. Если выключить, таймер всё равно покажет, сколько осталось.</span>
+      </div>
+      <div class="field">
         <span class="lab">Время напоминаний</span>
         <div class="timerow">
           <span>с</span><input type="time" class="v-from">
           <span>до</span><input type="time" class="v-to">
         </div>
-        <span class="help">Ночью — только тихое напоминание, без звука.</span>
+        <span class="help">Вне этих часов напоминания не приходят, а таймер продолжает идти.</span>
+      </div>
+      <div class="field">
+        <div class="switchrow">
+          <span class="lab">Ночью кормим по-другому</span>
+          <input type="checkbox" class="switch" id="night-sw">
+        </div>
+        <span class="help">Свой интервал и своя длительность кормления для ночи. Таймер сам выберет нужные.</span>
+        <div id="night-block" class="stack" style="gap:12px" hidden>
+          <div class="timerow">
+            <span>Ночь с</span><input type="time" id="night-from">
+            <span>до</span><input type="time" id="night-to">
+          </div>
+          <div class="stepper">
+            <button type="button" data-step="intervalNight:-15" aria-label="Уменьшить">−</button>
+            <span class="val"><span class="v-interval-night">240</span><small>МИНУТ ИНТЕРВАЛ НОЧЬЮ</small></span>
+            <button type="button" data-step="intervalNight:15" aria-label="Увеличить">+</button>
+          </div>
+          <span class="help v-interval-night-help"></span>
+          <div class="stepper">
+            <button type="button" data-step="durationNight:-5" aria-label="Уменьшить">−</button>
+            <span class="val"><span class="v-duration-night">30</span><small>МИНУТ КОРМЛЕНИЯ НОЧЬЮ</small></span>
+            <button type="button" data-step="durationNight:5" aria-label="Увеличить">+</button>
+          </div>
+        </div>
       </div>
       <div class="field">
         <div class="switchrow">
@@ -489,6 +587,7 @@
 
   var DEF = {
     onboarded:false,
+    remindFeed:true, nightOn:false, nightFrom:'22:00', nightTo:'06:00', intervalNight:240, durationNight:30,
     baby:'girl', interval:180, duration:30, remindEnd:true,
     from:'06:00', to:'23:59',
     notify:false, lastSide:null, lastAt:null, snoozeUntil:null,
@@ -542,11 +641,12 @@
   }
 
   /* ---------- листы ---------- */
-  var VIEWS = { setup:'v-setup', home:'v-home', feed:'v-feed', settings:'v-settings' };
+  var VIEWS = { setup:'v-setup', home:'v-home', feed:'v-feed', settings:'v-settings', stats:'v-stats' };
   var current = null;
   function show(name){
     for(var k in VIEWS) $(VIEWS[k]).hidden = (k !== name);
     $('gear').hidden = (name !== 'home');
+    $('statsbtn').hidden = (name !== 'home');
     current = name;
     var v = $(VIEWS[name]); if(v) v.scrollTop = 0;
   }
@@ -568,6 +668,14 @@
     });
     document.body.setAttribute('data-baby', S.baby);
     var ns = $('notif-sw'); if(ns) ns.checked = !!S.notify;
+    var rf = $('remindfeed-sw'); if(rf) rf.checked = !!S.remindFeed;
+    var no = $('night-sw'); if(no) no.checked = !!S.nightOn;
+    var nb = $('night-block'); if(nb) nb.hidden = !S.nightOn;
+    var nf = $('night-from'); if(nf) nf.value = S.nightFrom;
+    var nt = $('night-to'); if(nt) nt.value = S.nightTo;
+    all('.v-interval-night').forEach(function(e){ e.textContent = S.intervalNight; });
+    all('.v-interval-night-help').forEach(function(e){ e.textContent = 'Это ' + hhmm(S.intervalNight) + ' между ночными кормлениями.'; });
+    all('.v-duration-night').forEach(function(e){ e.textContent = S.durationNight; });
   }
 
   all('[data-step]').forEach(function(b){
@@ -575,12 +683,21 @@
       var p = b.dataset.step.split(':'), k = p[0], d = parseInt(p[1], 10);
       if(k === 'interval') S.interval = Math.min(360, Math.max(60, S.interval + d));
       if(k === 'duration') S.duration = Math.min(90, Math.max(5, S.duration + d));
+      if(k === 'intervalNight') S.intervalNight = Math.min(480, Math.max(60, S.intervalNight + d));
+      if(k === 'durationNight') S.durationNight = Math.min(90, Math.max(5, S.durationNight + d));
       save(); paintSettings(); if(current === 'home') paintHome();
     });
   });
   all('.v-remind').forEach(function(e){
     e.addEventListener('change', function(){ S.remindEnd = this.checked; save(); paintSettings(); });
   });
+  (function(){
+    var rf = $('remindfeed-sw'), no = $('night-sw'), nf = $('night-from'), nt = $('night-to');
+    if(rf) rf.addEventListener('change', function(){ S.remindFeed = this.checked; notified = null; save(); });
+    if(no) no.addEventListener('change', function(){ S.nightOn = this.checked; save(); paintSettings(); if(current === 'home') paintHome(); });
+    if(nf) nf.addEventListener('change', function(){ S.nightFrom = this.value || '22:00'; save(); });
+    if(nt) nt.addEventListener('change', function(){ S.nightTo = this.value || '06:00'; save(); });
+  })();
   all('.v-from').forEach(function(e){ e.addEventListener('change', function(){ S.from = this.value || '06:00'; save(); }); });
   all('.v-to').forEach(function(e){ e.addEventListener('change', function(){ S.to = this.value || '23:59'; save(); }); });
   all('#s-baby button, #s-baby2 button').forEach(function(b){
@@ -599,10 +716,20 @@
   });
 
   /* ---------- лист 3: главная ---------- */
+  /* день и ночь: у ночи свой интервал и своя длительность кормления */
+  function toMin(t){ var q = (t || '00:00').split(':'); return (+q[0]) * 60 + (+q[1]); }
+  function inNight(ts){
+    var d = new Date(ts), m = d.getHours() * 60 + d.getMinutes(), a = toMin(S.nightFrom), b = toMin(S.nightTo);
+    if(a === b) return false;
+    return a < b ? (m >= a && m < b) : (m >= a || m < b);
+  }
+  function isNight(ts){ return !!S.nightOn && inNight(ts); }
+  function intervalFor(ts){ return isNight(ts) ? S.intervalNight : S.interval; }
+  function durationFor(ts){ return isNight(ts) ? S.durationNight : S.duration; }
   function nextAt(){
     if(S.snoozeUntil && S.snoozeUntil > Date.now()) return S.snoozeUntil;
     if(!S.lastAt) return null;
-    return S.lastAt + S.interval * 60000;
+    return S.lastAt + intervalFor(S.lastAt) * 60000;
   }
   function paintHome(){
     var suggest = S.lastSide ? other(S.lastSide) : 'left';
@@ -650,7 +777,7 @@
     $('ring-cap').textContent = left > 0 ? 'Покушаем через' : 'Уже пора';
     $('countdown').textContent = left >= 3600 ? (h + ':' + pad(m)) : (m + ':' + pad(s));
     $('next-at').textContent = left > 0 ? ('в ' + hm(na)) : 'малыш ждёт';
-    var total = (S.snoozeUntil && S.snoozeUntil > Date.now()) ? 10 * 60 : S.interval * 60;
+    var total = (S.snoozeUntil && S.snoozeUntil > Date.now()) ? 10 * 60 : intervalFor(S.lastAt) * 60;
     var frac = Math.min(1, Math.max(0, left / total));
     $('ring').setAttribute('stroke-dasharray', C.toFixed(1));
     $('ring').setAttribute('stroke-dashoffset', (C * (1 - frac)).toFixed(1));
@@ -672,7 +799,7 @@
     $('pulse').className = 'pulse' + (side === 'right' ? ' right' : '');
     $('feed-done').className = 'btn ' + (side === 'right' ? 'b-right' : 'b-left');
     $('feed-hint').textContent = S.remindEnd
-      ? ('Напомню закончить через ' + S.duration + ' минут. Можно просто отложить телефон.')
+      ? ('Напомню закончить через ' + durationFor(S.feedStart) + ' ' + minWord(durationFor(S.feedStart)) + '. Можно просто отложить телефон.')
       : 'Считаю время. Можно просто отложить телефон.';
     tickFeed();
   }
@@ -680,12 +807,13 @@
     if(!S.feedStart) return;
     var sec = Math.floor((Date.now() - S.feedStart) / 1000);
     $('feed-clock').textContent = pad(Math.floor(sec / 60)) + ':' + pad(sec % 60);
-    if(S.remindEnd && sec >= S.duration * 60 && !endNotified){
+    var dm = durationFor(S.feedStart);
+    if(S.remindEnd && sec >= dm * 60 && !endNotified){
       endNotified = true;
       Alarm.start();
-      $('feed-hint').textContent = 'Уже ' + S.duration + ' ' + minWord(S.duration) + '. Нажмите «Покормили», когда закончите.';
-      toast('Кормим уже ' + S.duration + ' ' + minWord(S.duration));
-      notifyOS('Кормим уже ' + S.duration + ' ' + minWord(S.duration), 'Можно заканчивать', 'molochko-end');
+      $('feed-hint').textContent = 'Уже ' + dm + ' ' + minWord(dm) + '. Нажмите «Покормили», когда закончите.';
+      toast('Кормим уже ' + dm + ' ' + minWord(dm));
+      notifyOS('Кормим уже ' + dm + ' ' + minWord(dm), 'Можно заканчивать', 'molochko-end');
     }
   }
   $('feed-done').addEventListener('click', function(){
@@ -703,6 +831,73 @@
     S.feedSide = null; S.feedStart = null; save();
     paintHome(); show('home');
   });
+
+  /* ---------- лист 6: статистика ---------- */
+  var stDays = 7;
+  function fmtMin(m){
+    m = Math.round(m);
+    if(m < 60) return m + ' мин';
+    return Math.floor(m / 60) + ' ч ' + pad(m % 60) + ' мин';
+  }
+  function avg(a){ return a.length ? a.reduce(function(x, y){ return x + y; }, 0) / a.length : 0; }
+  function statEntries(){
+    var from = stDays ? Date.now() - stDays * 86400000 : 0;
+    var all_ = S.log.map(function(e){ return { st: e.at - e.dur * 60000, dur: e.dur, side: e.side }; })
+      .sort(function(a, b){ return a.st - b.st; });
+    var ints = [];
+    for(var i = 1; i < all_.length; i++){
+      var v = (all_[i].st - all_[i - 1].st) / 60000;
+      if(v > 0 && v <= 18 * 60 && all_[i].st >= from) ints.push({ at: all_[i].st, v: v });
+    }
+    return { feeds: all_.filter(function(e){ return e.st >= from; }), ints: ints };
+  }
+  function paintStats(){
+    all('#st-tabs button').forEach(function(b){ b.setAttribute('aria-pressed', (+b.dataset.days) === stDays ? 'true' : 'false'); });
+    var d = statEntries(), ints = d.ints;
+    $('st-empty').hidden = ints.length > 0;
+    $('st-body').hidden = ints.length === 0;
+    if(!ints.length) return;
+    var vals = ints.map(function(x){ return x.v; });
+    var mn = ints.reduce(function(a, b){ return b.v < a.v ? b : a; }), mx = ints.reduce(function(a, b){ return b.v > a.v ? b : a; });
+    $('st-avg').textContent = fmtMin(avg(vals));
+    $('st-min').textContent = fmtMin(mn.v); $('st-min-s').textContent = 'в ' + hm(mn.at);
+    $('st-max').textContent = fmtMin(mx.v); $('st-max-s').textContent = 'в ' + hm(mx.at);
+    $('st-cnt').textContent = d.feeds.length;
+    $('st-dur').textContent = 'в среднем ' + Math.round(avg(d.feeds.map(function(e){ return e.dur; }))) + ' мин';
+    var dayV = ints.filter(function(x){ return !inNight(x.at); }).map(function(x){ return x.v; });
+    var nightV = ints.filter(function(x){ return inNight(x.at); }).map(function(x){ return x.v; });
+    $('st-day').textContent = dayV.length ? fmtMin(avg(dayV)) : '—';
+    $('st-day-s').textContent = dayV.length ? (dayV.length + ' ' + (dayV.length === 1 ? 'интервал' : 'интервалов')) : 'нет записей';
+    $('st-night').textContent = nightV.length ? fmtMin(avg(nightV)) : '—';
+    $('st-night-s').textContent = nightV.length ? (nightV.length + ' ' + (nightV.length === 1 ? 'интервал' : 'интервалов')) : 'нет записей';
+    $('st-night-help').textContent = 'Ночь: с ' + S.nightFrom + ' до ' + S.nightTo + (S.nightOn ? '.' : '. Можно поменять в настройках («Ночью кормим по-другому»).');
+    var last = ints.slice(-12), top = Math.max.apply(null, last.map(function(x){ return x.v; }));
+    $('st-bars').innerHTML = last.map(function(x){
+      var h = Math.max(6, Math.round(x.v / top * 82));
+      return '<div class="bar" title="' + fmtMin(x.v) + '"><i class="' + (inNight(x.at) ? 'n' : '') + '" style="height:' + h + '%"></i><span>' + (x.v / 60).toFixed(1).replace('.', ',') + '</span></div>';
+    }).join('');
+    var byDay = {}, keys = [];
+    d.feeds.forEach(function(e){
+      var dt = new Date(e.st), k = dt.getFullYear() + '-' + pad(dt.getMonth() + 1) + '-' + pad(dt.getDate());
+      if(!byDay[k]){ byDay[k] = { feeds: 0, durs: [], ints: [], ts: e.st }; keys.push(k); }
+      byDay[k].feeds++; byDay[k].durs.push(e.dur);
+    });
+    ints.forEach(function(x){
+      var dt = new Date(x.at), k = dt.getFullYear() + '-' + pad(dt.getMonth() + 1) + '-' + pad(dt.getDate());
+      if(byDay[k]) byDay[k].ints.push(x.v);
+    });
+    keys.sort().reverse();
+    $('st-days').innerHTML = keys.slice(0, 14).map(function(k){
+      var r = byDay[k], dt = new Date(r.ts), label = sameDay(r.ts) ? 'Сегодня' : (pad(dt.getDate()) + '.' + pad(dt.getMonth() + 1));
+      return '<div class="strow"><b>' + label + '</b><span>' + r.feeds + '</span><span>' + (r.ints.length ? fmtMin(avg(r.ints)) : '—') + '</span><em>' + Math.round(avg(r.durs)) + ' мин</em></div>';
+    }).join('');
+    $('st-days').insertAdjacentHTML('afterbegin', '<div class="strow h"><span>День</span><span>Кормл.</span><span>Интервал</span><span style="text-align:right">Длит.</span></div>');
+  }
+  all('#st-tabs button').forEach(function(b){
+    b.addEventListener('click', function(){ stDays = +b.dataset.days; paintStats(); });
+  });
+  $('statsbtn').addEventListener('click', function(){ paintStats(); show('stats'); });
+  $('st-back').addEventListener('click', function(){ paintHome(); show('home'); });
 
   /* ---------- лист 5: настройки ---------- */
   $('set-back').addEventListener('click', function(){ paintHome(); show('home'); });
@@ -828,11 +1023,12 @@
       LN.cancel({ notifications: [{ id: 1 }, { id: 2 }] }).catch(function(){});
       var items = [];
       if(S.feedStart){
-        if(S.remindEnd) items.push({ id: 2, title: 'Кормим уже ' + S.duration + ' ' + minWord(S.duration), body: 'Можно заканчивать',
-          schedule: { at: new Date(S.feedStart + S.duration * 60000) }, channelId: 'molochko' });
+        var dmn = durationFor(S.feedStart);
+        if(S.remindEnd) items.push({ id: 2, title: 'Кормим уже ' + dmn + ' ' + minWord(dmn), body: 'Можно заканчивать',
+          schedule: { at: new Date(S.feedStart + dmn * 60000) }, channelId: 'molochko' });
       } else {
         var na = nextAt();
-        if(na){
+        if(na && S.remindFeed){
           na = nextOkAt(na);
           if(na > Date.now()){
             var side = S.lastSide ? other(S.lastSide) : 'left';
@@ -888,7 +1084,7 @@
     if(S.feedStart){ tickFeed(); return; }
     if(current === 'home') paintCountdown();
     var na = nextAt();
-    if(na && Date.now() >= na && $('overlay').hidden && quietOk() && notified !== na){
+    if(na && S.remindFeed && Date.now() >= na && $('overlay').hidden && quietOk() && notified !== na){
       notified = na;
       if(current !== 'setup'){ if(current !== 'home'){ paintHome(); show('home'); } openReminder(); }
     }
