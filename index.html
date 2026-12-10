@@ -616,7 +616,7 @@
   /* ---------- утилиты ---------- */
   function pad(n){ return (n<10?'0':'') + n; }
   function hm(ts){ var d = new Date(ts); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
-  function hhmm(min){ return Math.floor(min/60) + ' ч ' + (min%60) + ' мин'; }
+  function hhmm(min){ var h = Math.floor(min/60), m = min%60; if(!h) return m + ' мин'; if(!m) return h + ' ч'; return h + ' ч ' + m + ' мин'; }
   function other(s){ return s === 'left' ? 'right' : 'left'; }
   function word(s, f){
     if(f === 'instr') return s === 'left' ? 'левой грудью' : 'правой грудью';
