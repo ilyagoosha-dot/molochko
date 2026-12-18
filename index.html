@@ -10,6 +10,22 @@
 <meta name="apple-mobile-web-app-title" content="Молочко">
 <meta name="description" content="Дневник грудных кормлений: таймер до следующего кормления и подсказка, какой грудью кормить.">
 <link rel="manifest" href="manifest.webmanifest">
+<script>
+/* На Android в приложении (TWA/установленный ярлык) система уже показывает свою заставку с иконкой.
+   Чтобы не было двойной заставки, свою там не показываем. */
+(function(){
+  try{
+    var ref = document.referrer || '';
+    var android = /Android/i.test(navigator.userAgent);
+    var standalone = window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: minimal-ui)').matches);
+    var twa = ref.indexOf('android-app://') === 0;
+    if(twa){ try{ sessionStorage.setItem('molochko.twa','1'); }catch(e){} }
+    var inApp = twa || (android && standalone);
+    try{ if(sessionStorage.getItem('molochko.twa') === '1') inApp = true; }catch(e){}
+    if(inApp) document.documentElement.classList.add('no-splash');
+  }catch(e){}
+})();
+</script>
 <link rel="icon" href="icon-192.png" sizes="192x192">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
@@ -276,6 +292,7 @@
     transition:opacity .45s ease, visibility .45s ease;
   }
   .splash.out{opacity:0;visibility:hidden;pointer-events:none;}
+  .no-splash .splash{display:none;}
   .splash svg{width:96px;height:96px;animation:splashIn .7s cubic-bezier(.2,.8,.3,1) both;}
   .splash .sname{font-family:"Comfortaa",ui-rounded,sans-serif;font-weight:700;font-size:34px;color:var(--ink);animation:splashIn .7s .12s cubic-bezier(.2,.8,.3,1) both;}
   .splash .stag{font-size:15px;color:var(--ink-soft);font-weight:600;margin-top:-8px;animation:splashIn .7s .22s cubic-bezier(.2,.8,.3,1) both;}
@@ -1106,6 +1123,7 @@
 /* заставка: показываем логотип около секунды, потом плавно открываем приложение; касание — сразу */
 (function(){
   var sp = document.getElementById('splash'); if(!sp) return;
+  if(document.documentElement.classList.contains('no-splash')){ sp.parentNode.removeChild(sp); return; }
   var gone = false;
   function hide(){ if(gone) return; gone = true; sp.classList.add('out'); setTimeout(function(){ if(sp.parentNode) sp.parentNode.removeChild(sp); }, 700); }
   sp.addEventListener('pointerdown', hide);
