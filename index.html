@@ -842,6 +842,7 @@
     S.feedSide = null; S.feedStart = null; S.snoozeUntil = null;
     save(); paintHome(); show('home');
     toast('Записала: ' + word(S.lastSide, 'instr') + ', ' + mins + ' мин');
+    try{ window.dispatchEvent(new CustomEvent('molochko:fed', { detail: { count: S.log.length } })); }catch(e){}
   });
   $('feed-cancel').addEventListener('click', function(){
     Alarm.stop(); endNotified = false;
@@ -1137,6 +1138,38 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function(){});
   });
 }
+</script>
+<script>
+/* Просьба оценить в RuStore: только Android, после 15-го кормления; «Не сейчас» — ещё раз после 45-го, потом никогда */
+(function(){
+  try{
+    if(!/Android/i.test(navigator.userAgent || '')) return;
+    var KEY = 'molochko-rate', URL = 'https://www.rustore.ru/catalog/app/ru.molochko.app';
+    function st(){ try{ return localStorage.getItem(KEY) || ''; }catch(e){ return ''; } }
+    function set(v){ try{ localStorage.setItem(KEY, v); }catch(e){} }
+    window.addEventListener('molochko:fed', function(ev){
+      var n = (ev.detail && ev.detail.count) || 0, s = st();
+      if(s === 'done' || s === 'never') return;
+      if(n < 15 || (s === 'later' && n < 45)) return;
+      setTimeout(function(){
+        if(document.getElementById('rate-card')) return;
+        var b = document.createElement('div');
+        b.id = 'rate-card'; b.setAttribute('role','dialog');
+        b.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:99999;background:var(--card,#342838);color:var(--ink,#F7ECF0);border:1px solid var(--line,#44344A);border-radius:18px;padding:14px 16px;box-shadow:0 8px 28px rgba(0,0,0,.45);font:600 15px/1.4 Nunito,system-ui,sans-serif';
+        b.innerHTML = '<b>Молочко помогает?</b><br><span style="font-weight:400;color:var(--ink-soft,#B8A4B1)">Если да, поставьте, пожалуйста, оценку в RuStore. Это 10 секунд, а другим мамам так проще найти приложение.</span>';
+        var row = document.createElement('div');
+        row.style.cssText = 'display:flex;gap:10px;justify-content:flex-end;margin-top:12px';
+        var no = document.createElement('button'); no.type = 'button'; no.textContent = 'Не сейчас';
+        no.style.cssText = 'border:0;border-radius:12px;padding:9px 14px;background:transparent;color:var(--ink-soft,#B8A4B1);font:700 14px Nunito,system-ui,sans-serif';
+        var yes = document.createElement('button'); yes.type = 'button'; yes.textContent = 'Оценить';
+        yes.style.cssText = 'border:0;border-radius:12px;padding:9px 16px;background:var(--rose,#E78FA6);color:var(--on-rose,#241A25);font:700 14px Nunito,system-ui,sans-serif';
+        no.onclick = function(){ set(s === 'later' ? 'never' : 'later'); b.remove(); };
+        yes.onclick = function(){ set('done'); b.remove(); try{ window.open(URL, '_blank'); }catch(e){ location.href = URL; } };
+        row.appendChild(no); row.appendChild(yes); b.appendChild(row); document.body.appendChild(b);
+      }, 900);
+    });
+  }catch(e){}
+})();
 </script>
 <script>
 /* Подсказка «Добавить на экран Домой» — только на iPhone/iPad в Safari, один раз */
