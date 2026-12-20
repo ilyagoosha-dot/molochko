@@ -1,6 +1,6 @@
 /* Молочко — оффлайн-кэш. Поднимайте CACHE при каждом обновлении приложения. */
-const CACHE = 'molochko-v16';
-const ASSETS = ['./', './index.html', './privacy.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const CACHE = 'molochko-v18';
+const ASSETS = ['./', './index.html', './privacy.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-ny-192.png', './icon-ny-512.png', './manifest-ny.webmanifest'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
