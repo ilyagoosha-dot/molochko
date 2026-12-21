@@ -22,7 +22,13 @@
     if(twa){ try{ sessionStorage.setItem('molochko.twa','1'); }catch(e){} }
     var inApp = twa || (android && standalone);
     try{ if(sessionStorage.getItem('molochko.twa') === '1') inApp = true; }catch(e){}
-    if(inApp) document.documentElement.classList.add('no-splash');
+    /* Приложение 1.1+ открывает сайт с ?app=2: там системная заставка и наша — одна и та же бутылочка
+       на том же месте, поэтому нашу показываем как продолжение системной (название проявляется, потом главный экран). */
+    var app2 = /[?&]app=2(&|$)/.test(location.search);
+    if(app2){ try{ sessionStorage.setItem('molochko.app2','1'); }catch(e){} }
+    try{ if(sessionStorage.getItem('molochko.app2') === '1') app2 = true; }catch(e){}
+    if(app2) document.documentElement.classList.add('app-splash');
+    else if(inApp) document.documentElement.classList.add('no-splash');
   }catch(e){}
 })();
 </script>
@@ -328,6 +334,23 @@
   }
   .splash.out{opacity:0;visibility:hidden;pointer-events:none;}
   .no-splash .splash{display:none;}
+  /* продолжение системной заставки (приложение 1.1+): бутылочка стоит ровно в центре, как на системной заставке,
+     потом приподнимается, проявляются название и подпись, и через ~1,7 с заставка плавно уходит в главный экран */
+  .app-splash .splash{display:block;background:#241B27;}
+  .app-splash .splash::before{content:"";position:absolute;inset:0;background:
+      radial-gradient(70% 45% at 15% 0%, color-mix(in srgb, var(--rose) 22%, transparent) 0%, transparent 60%),
+      radial-gradient(60% 40% at 95% 18%, color-mix(in srgb, var(--lav) 24%, transparent) 0%, transparent 58%),
+      linear-gradient(170deg, var(--page-a), var(--page-b));
+    animation:asFade .9s ease both;}
+  .app-splash .splash svg{position:absolute;left:50%;top:50%;margin:-48px 0 0 -48px;animation:asUp .7s .2s cubic-bezier(.2,.8,.3,1) both;}
+  .app-splash .splash .nyhat{animation:asFade .5s .45s ease both;}
+  .app-splash .splash .sname,.app-splash .splash .stag{position:absolute;left:0;right:0;text-align:center;margin:0;}
+  .app-splash .splash .sname{top:calc(50% + 4px);animation:splashIn .6s .4s cubic-bezier(.2,.8,.3,1) both;}
+  .app-splash .splash .stag{top:calc(50% + 52px);animation:splashIn .6s .52s cubic-bezier(.2,.8,.3,1) both;}
+  .app-splash .splash .stag.nysnow{top:calc(50% + 76px);animation-delay:.62s;}
+  @keyframes asUp{from{transform:none;}to{transform:translateY(-58px);}}
+  @keyframes asFade{from{opacity:0;}to{opacity:1;}}
+  @media (prefers-reduced-motion: reduce){.app-splash .splash svg,.app-splash .splash::before,.app-splash .splash .nyhat,.app-splash .splash .sname,.app-splash .splash .stag{animation:none;}}
   .splash svg{width:96px;height:96px;animation:splashIn .7s cubic-bezier(.2,.8,.3,1) both;}
   .splash .sname{font-family:"Comfortaa",ui-rounded,sans-serif;font-weight:700;font-size:34px;color:var(--ink);animation:splashIn .7s .12s cubic-bezier(.2,.8,.3,1) both;}
   .splash .stag{font-size:15px;color:var(--ink-soft);font-weight:600;margin-top:-8px;animation:splashIn .7s .22s cubic-bezier(.2,.8,.3,1) both;}
@@ -1264,7 +1287,7 @@
   var gone = false;
   function hide(){ if(gone) return; gone = true; sp.classList.add('out'); setTimeout(function(){ if(sp.parentNode) sp.parentNode.removeChild(sp); }, 700); }
   sp.addEventListener('pointerdown', hide);
-  setTimeout(hide, 1400);
+  setTimeout(hide, document.documentElement.classList.contains('app-splash') ? 1700 : 1400);
 })();
 </script>
 
