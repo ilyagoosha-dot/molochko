@@ -1,5 +1,5 @@
 /* Молочко — оффлайн-кэш. Поднимайте CACHE при каждом обновлении приложения. */
-const CACHE = 'molochko-v20';
+const CACHE = 'molochko-v21';
 const ASSETS = ['./', './index.html', './privacy.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-ny-192.png', './icon-ny-512.png', './manifest-ny.webmanifest', './fonts/comfortaa-cyrillic.woff2', './fonts/comfortaa-latin.woff2', './fonts/nunito-cyrillic.woff2', './fonts/nunito-latin.woff2'];
 
 self.addEventListener('install', (e) => {
@@ -17,7 +17,7 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   e.respondWith(
-    caches.match(e.request).then((hit) => {
+    caches.match(e.request, e.request.mode === 'navigate' ? { ignoreSearch: true } : undefined).then((hit) => {
       if (hit) return hit;
       return fetch(e.request)
         .then((res) => {
