@@ -254,6 +254,7 @@
   @media (prefers-reduced-motion: reduce){.notif{animation:none;}}
   .notif .face{width:62px;height:62px;}
   .notif h2{font-family:"Comfortaa",ui-rounded,sans-serif;font-weight:700;font-size:21px;margin:0;text-wrap:balance;}
+  .n-twin{width:100%;margin-top:4px;}
   .which{font-size:14px;font-weight:800;padding:7px 14px;border-radius:14px;display:inline-flex;align-items:center;gap:8px;}
 
   .toast{
@@ -613,9 +614,11 @@
       </svg>
       <h2 id="n-title">Мамочка, я хочу кушать!</h2>
       <span class="which" id="n-which"></span>
-      <button class="btn" id="n-start">Начать</button>
+      <div class="twin n-twin">
+        <button class="btn" id="n-left" data-side="left">Левой<small>грудью</small></button>
+        <button class="btn" id="n-right" data-side="right">Правой<small>грудью</small></button>
+      </div>
       <button class="btn b-quiet" id="n-snooze">Отложить на 10 минут</button>
-      <button class="linkbtn" id="n-swap"></button>
     </div>
   </div>
 
@@ -634,7 +637,7 @@
     baby:'girl', interval:180, duration:30, remindEnd:true,
     from:'06:00', to:'23:59',
     notify:false, lastSide:null, lastAt:null, snoozeUntil:null,
-    feedSide:null, feedStart:null,
+    feedSide:null, feedStart:null, lastActId:null,
     log:[]
   };
   var S = load();
@@ -783,7 +786,9 @@
 
     if(S.lastAt){
       $('last-dot').className = 'dot d-' + S.lastSide;
-      $('last-main').textContent = 'Последний раз в ' + hm(S.lastAt);
+      $('last-main').textContent = (S.lastAt > Date.now() && S.log[0])
+        ? ('Кормим с ' + hm(S.lastAt - S.log[0].dur * 60000))
+        : ('Последний раз в ' + hm(S.lastAt));
       $('last-sub').textContent = word(S.lastSide, 'gen');
       var lastEntry = S.log[0];
       $('last-dur').hidden = !lastEntry;
@@ -1031,17 +1036,31 @@
       });
     });
   })();
-  function notifyOS(title, body, tag){
+  function notifyOS(title, body, tag, actions){
     try{
       if(LN || !S.notify || !document.hidden) return;
       if(!('Notification' in window) || Notification.permission !== 'granted') return;
       var opts = { body: body, tag: tag, icon: (window.MOLOCHKO_ICON || 'icon-192.png'), badge: 'icon-192.png',
                    vibrate: [500, 250, 500, 250, 800], requireInteraction: true, renotify: true };
+      if(actions && actions.length) opts.actions = actions;
       if(navigator.serviceWorker && navigator.serviceWorker.getRegistration){
         navigator.serviceWorker.getRegistration().then(function(r){
           if(r && r.showNotification) r.showNotification(title, opts); else new Notification(title, opts);
         }).catch(function(){});
       } else { new Notification(title, opts); }
+    }catch(e){}
+  }
+
+  /* тихое подтверждение после кнопки в уведомлении: без звука, заменяет напоминание */
+  function quietOS(title, body){
+    try{
+      if(LN || !S.notify || !document.hidden) return;
+      if(!('Notification' in window) || Notification.permission !== 'granted') return;
+      if(!navigator.serviceWorker || !navigator.serviceWorker.getRegistration) return;
+      navigator.serviceWorker.getRegistration().then(function(r){
+        if(r && r.showNotification) r.showNotification(title, { body: body, tag: 'molochko-feed', silent: true, renotify: false,
+          icon: (window.MOLOCHKO_ICON || 'icon-192.png'), badge: 'icon-192.png' });
+      }).catch(function(){});
     }catch(e){}
   }
 
@@ -1106,22 +1125,94 @@
     $('n-which').innerHTML = '<span class="dot d-' + side + '"></span>' + word(side, 'short') + ' грудью';
     $('n-which').style.background = side === 'left' ? 'var(--lav-soft)' : 'var(--rose-soft)';
     $('n-which').style.color = side === 'left' ? 'var(--lav-ink)' : 'var(--rose-ink)';
-    $('n-start').className = 'btn ' + (side === 'left' ? 'b-left' : 'b-right');
-    $('n-start').dataset.side = side;
-    $('n-swap').textContent = 'Покормить ' + word(other(side), 'instr');
-    $('n-swap').dataset.side = other(side);
+    /* как на главном экране: рекомендуемая грудь — заливкой, другая — приглушённо */
+    $('n-left').className = 'btn ' + (side === 'left' ? 'b-left' : 'b-left-o');
+    $('n-right').className = 'btn ' + (side === 'right' ? 'b-right' : 'b-right-o');
     $('overlay').hidden = false;
     Alarm.start();
-    notifyOS(callText, 'Пора кормить ' + word(side, 'instr'), 'molochko-feed');
+    notifyOS(callText, 'Пора кормить ' + word(side, 'instr'), 'molochko-feed', feedActions(side));
   }
-  $('n-start').addEventListener('click', function(){ startFeed(this.dataset.side); });
-  $('n-swap').addEventListener('click', function(){ startFeed(this.dataset.side); });
+  $('n-left').addEventListener('click', function(){ startFeed('left'); });
+  $('n-right').addEventListener('click', function(){ startFeed('right'); });
   $('n-snooze').addEventListener('click', function(){
     Alarm.stop();
-    S.snoozeUntil = Date.now() + 10 * 60000; save();
-    $('overlay').hidden = true; notified = null;
-    paintHome(); toast('Отложила на 10 минут');
+    snooze(Date.now()); toast('Отложила на 10 минут');
   });
+
+  /* ---------- кнопки в системном уведомлении «пора кормить» ----------
+     «Левой» / «Правой» сразу записывают кормление (длительность — как в настройках),
+     «+10 мин» откладывает напоминание. Приложение при этом не открывается.
+     В Chrome на Android в уведомлении помещаются только 2 кнопки — тогда
+     рекомендуемая грудь и «+10 мин», а другая грудь — по нажатию на само уведомление. */
+  function feedActions(side){
+    var max = 2;
+    try{ if(window.Notification && typeof Notification.maxActions === 'number') max = Notification.maxActions; }catch(e){}
+    if(max <= 0) return [];
+    var mark = function(s){ return (s === 'left' ? 'Левой' : 'Правой') + (s === side ? ' ✓' : ''); };
+    var acts = max >= 3
+      ? [{ action: 'left', title: mark('left') }, { action: 'right', title: mark('right') }, { action: 'snooze', title: '+10 мин' }]
+      : [{ action: side, title: mark(side) }, { action: 'snooze', title: '+10 мин' }];
+    return acts.slice(0, max);
+  }
+  function snooze(from){
+    S.snoozeUntil = Math.max(Date.now(), from) + 10 * 60000; save();
+    $('overlay').hidden = true; notified = null;
+    if(current === 'home') paintHome();
+  }
+  function quickFeed(side, at){
+    var dur = durationFor(at);
+    S.lastSide = side; S.lastAt = at + dur * 60000;
+    S.log.unshift({ at: S.lastAt, side: side, dur: dur });
+    if(S.log.length > 200) S.log.length = 200;
+    S.snoozeUntil = null; notified = null; save();
+    $('overlay').hidden = true;
+    if(current === 'home') paintHome();
+    try{ window.dispatchEvent(new CustomEvent('molochko:fed', { detail: { count: S.log.length } })); }catch(e){}
+  }
+  var doneActs = {};
+  function applyAction(a){
+    if(!a || !a.action || doneActs[a.id]) return;
+    doneActs[a.id] = 1;
+    if(S.lastActId === a.id) return;
+    var at = +a.at || Date.now();
+    if(Date.now() - at > 3 * 3600000) return;          /* слишком старое нажатие — не трогаем */
+    if(S.feedStart || !S.onboarded) return;            /* уже кормим в приложении */
+    S.lastActId = a.id;
+    Alarm.stop();
+    if(a.action === 'snooze'){
+      snooze(at);
+      toast('Отложила на 10 минут');
+      quietOS('Отложила на 10 минут', 'Напомню в ' + hm(S.snoozeUntil));
+    } else if(a.action === 'left' || a.action === 'right'){
+      quickFeed(a.action, at);
+      var msg = 'Записала: ' + word(a.action, 'instr') + ', ' + S.log[0].dur + ' мин';
+      toast(msg);
+      var na = nextAt();
+      quietOS(msg, na ? ('Следующее кормление в ' + hm(na)) : '');
+    } else { save(); }
+  }
+  function takePending(){
+    try{
+      if(!window.caches) return;
+      caches.open('molochko-actions').then(function(c){
+        return c.match('./__action').then(function(r){
+          if(!r) return;
+          return r.json().then(function(a){ return c.delete('./__action').then(function(){ applyAction(a); }); });
+        });
+      }).catch(function(){});
+    }catch(e){}
+  }
+  if(navigator.serviceWorker){
+    navigator.serviceWorker.addEventListener('message', function(ev){
+      var d = ev.data || {};
+      if(d.type === 'molochko-action'){
+        try{ caches.open('molochko-actions').then(function(c){ c.delete('./__action'); }).catch(function(){}); }catch(e){}
+        applyAction(d);
+      }
+    });
+    try{ navigator.serviceWorker.startMessages(); }catch(e){}
+  }
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden) takePending(); });
 
   /* ---------- пульс ---------- */
   setInterval(function(){
@@ -1139,6 +1230,14 @@
   });
 
   /* ---------- старт ---------- */
+  (function(){
+    var q = /[?&]do=(left|right|snooze)(?:&t=(\d+))?/.exec(location.search);
+    if(q){
+      applyAction({ id: 'url' + (q[2] || Date.now()), action: q[1], at: +q[2] || Date.now() });
+      try{ history.replaceState(null, '', location.pathname); }catch(e){}
+    }
+    takePending();
+  })();
   paintSettings();
   if(S.feedStart){ paintFeed(); show('feed'); }
   else if(!S.onboarded){ show('setup'); }
